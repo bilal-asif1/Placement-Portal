@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Companies - Placement Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Manage Companies</h1>
+</div>
+
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-building me-2"></i>Registered Companies
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" id="companiesTable" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Company Name</th>
+                        <th>Email</th>
+                        <th>HR Contact</th>
+                        <th>Website</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for company in companies %}
+                    <tr>
+                        <td>
+                            <strong>{{ company.company_name }}</strong>
+                            {% if company.is_blacklisted %}
+                                <span class="badge bg-danger ms-2">Blacklisted</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ company.email }}</td>
+                        <td>{{ company.hr_contact or '-' }}</td>
+                        <td>
+                            {% if company.website %}
+                                <a href="{{ company.website }}" target="_blank" class="text-primary">
+                                    <i class="fas fa-external-link-alt"></i> Visit
+                                </a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if company.approval_status == 'Approved' %}
+                                <span class="badge bg-success">Approved</span>
+                            {% elif company.approval_status == 'Rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                {% if company.approval_status == 'Pending' %}
+                                    <a href="{{ url_for('approve_company', company_id=company.id) }}" 
+                                       class="btn btn-success btn-sm" onclick="return confirm('Approve this company?')">
+                                        <i class="fas fa-check"></i>
+                                    </a>
+                                    <a href="{{ url_for('reject_company', company_id=company.id) }}" 
+                                       class="btn btn-danger btn-sm" onclick="return confirm('Reject this company?')">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                {% endif %}
+                                <a href="{{ url_for('blacklist_company', company_id=company.id) }}" 
+                                   class="btn btn-warning btn-sm" 
+                                   onclick="return confirm('{% if company.is_blacklisted %}Unblacklist{% else %}Blacklist{% endif %} this company?')">
+                                    <i class="fas fa-{% if company.is_blacklisted %}unlock{% else %}ban{% endif %}"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if companies|length == 0 %}
+            <div class="text-center py-4">
+                <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No companies registered yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-primary">{{ companies|length }}</h5>
+                <p class="text-muted">Total Companies</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-success">{{ companies|selectattr('approval_status', 'equalto', 'Approved')|list|length }}</h5>
+                <p class="text-muted">Approved</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-warning">{{ companies|selectattr('approval_status', 'equalto', 'Pending')|list|length }}</h5>
+                <p class="text-muted">Pending</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-danger">{{ companies|selectattr('is_blacklisted', 'equalto', True)|list|length }}</h5>
+                <p class="text-muted">Blacklisted</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Company Dashboard - Placement Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Company Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('create_drive') }}" class="btn btn-primary">
+                <i class="fas fa-plus-circle me-1"></i>Create Drive
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Company Info Card -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-building me-2"></i>{{ current_user.company_name }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Email:</strong> {{ current_user.email }}</p>
+                <p><strong>HR Contact:</strong> {{ current_user.hr_contact or 'Not specified' }}</p>
+                <p><strong>Website:</strong> 
+                    {% if current_user.website %}
+                        <a href="{{ current_user.website }}" target="_blank">{{ current_user.website }}</a>
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Approval Status:</strong> 
+                    <span class="badge bg-{{ 'success' if current_user.approval_status == 'Approved' else 'warning' }}">
+                        {{ current_user.approval_status }}
+                    </span>
+                </p>
+                <p><strong>Member Since:</strong> {{ current_user.created_at.strftime('%d-%m-%Y') }}</p>
+            </div>
+        </div>
+        {% if current_user.description %}
+            <div class="mt-3">
+                <strong>Description:</strong>
+                <p class="mt-2">{{ current_user.description }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Drives
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ drives|length }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-briefcase fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Total Applications
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ applications_per_drive|sum }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-file-alt fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Active Drives
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ drives|selectattr('status', 'equalto', 'Approved')|list|length }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Drives
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ drives|selectattr('status', 'equalto', 'Pending')|list|length }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Placement Drives Table -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-briefcase me-2"></i>Your Placement Drives
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Location</th>
+                        <th>Package</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th>Applications</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for drive in drives %}
+                    <tr>
+                        <td><strong>{{ drive.job_title }}</strong></td>
+                        <td>{{ drive.location or '-' }}</td>
+                        <td>{{ drive.salary_package or '-' }}</td>
+                        <td>{{ drive.application_deadline.strftime('%d-%m-%Y') }}</td>
+                        <td>
+                            {% if drive.status == 'Approved' %}
+                                <span class="badge bg-success">Approved</span>
+                            {% elif drive.status == 'Rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% elif drive.status == 'Closed' %}
+                                <span class="badge bg-secondary">Closed</span>
+                            {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ applications_per_drive[loop.index0] }}</span>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                {% if drive.applications|length > 0 %}
+                                    <a href="{{ url_for('company_applications', drive_id=drive.id) }}" 
+                                       class="btn btn-info btn-sm">
+                                        <i class="fas fa-users"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if drives|length == 0 %}
+            <div class="text-center py-4">
+                <i class="fas fa-briefcase fa-3x text-muted mb-3"></i>
+                <p class="text-muted">You haven't created any placement drives yet.</p>
+                {% if current_user.approval_status == 'Approved' %}
+                    <a href="{{ url_for('create_drive') }}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Create Your First Drive
+                    </a>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Your company registration is pending approval. You can create drives after approval.
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

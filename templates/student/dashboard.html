@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - Placement Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Student Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('student_profile') }}" class="btn btn-primary">
+                <i class="fas fa-user me-1"></i>Edit Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Student Info Card -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-user-graduate me-2"></i>{{ current_user.name }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Roll Number:</strong> {{ current_user.roll_number }}</p>
+                <p><strong>Email:</strong> {{ current_user.email }}</p>
+                <p><strong>Branch:</strong> {{ current_user.branch or 'Not specified' }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Year:</strong> {{ current_user.year or 'Not specified' }}</p>
+                <p><strong>CGPA:</strong> {{ current_user.cgpa or 'Not specified' }}</p>
+                <p><strong>Phone:</strong> {{ current_user.phone or 'Not specified' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Available Drives
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ approved_drives|length }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-briefcase fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Applied Drives
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ my_applications|length }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-paper-plane fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Shortlisted
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ my_applications|selectattr('status', 'equalto', 'Shortlisted')|list|length }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-list fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card kpi-card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Selected
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ my_applications|selectattr('status', 'equalto', 'Selected')|list|length }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-trophy fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Available Placement Drives -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-briefcase me-2"></i>Available Placement Drives
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Job Title</th>
+                        <th>Location</th>
+                        <th>Package</th>
+                        <th>Deadline</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for drive in approved_drives %}
+                    <tr>
+                        <td><strong>{{ drive.company.company_name }}</strong></td>
+                        <td>{{ drive.job_title }}</td>
+                        <td>{{ drive.location or '-' }}</td>
+                        <td>{{ drive.salary_package or '-' }}</td>
+                        <td>{{ drive.application_deadline.strftime('%d-%m-%Y') }}</td>
+                        <td>
+                            {% if drive.id in applied_drive_ids %}
+                                <span class="badge bg-success">Applied</span>
+                            {% else %}
+                                <a href="{{ url_for('apply_drive', drive_id=drive.id) }}" 
+                                   class="btn btn-primary btn-sm" onclick="return confirm('Apply for this placement drive?')">
+                                    <i class="fas fa-paper-plane me-1"></i>Apply
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if approved_drives|length == 0 %}
+            <div class="text-center py-4">
+                <i class="fas fa-briefcase fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No placement drives available at the moment.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- My Applications -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-success">
+            <i class="fas fa-history me-2"></i>My Applications
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Job Title</th>
+                        <th>Applied Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for application in my_applications %}
+                    <tr>
+                        <td><strong>{{ application.drive.company.company_name }}</strong></td>
+                        <td>{{ application.drive.job_title }}</td>
+                        <td>{{ application.application_date.strftime('%d-%m-%Y') }}</td>
+                        <td>
+                            {% if application.status == 'Applied' %}
+                                <span class="badge bg-info">Applied</span>
+                            {% elif application.status == 'Shortlisted' %}
+                                <span class="badge bg-warning">Shortlisted</span>
+                            {% elif application.status == 'Selected' %}
+                                <span class="badge bg-success">Selected</span>
+                            {% else %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if my_applications|length == 0 %}
+            <div class="text-center py-4">
+                <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                <p class="text-muted">You haven't applied for any placement drives yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

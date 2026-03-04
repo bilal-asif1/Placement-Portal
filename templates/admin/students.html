@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Students - Placement Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Manage Students</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <form method="GET" class="d-flex">
+            <input class="form-control me-2" type="search" name="search" 
+                   placeholder="Search students..." value="{{ search }}">
+            <button class="btn btn-outline-primary" type="submit">
+                <i class="fas fa-search"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-users me-2"></i>Registered Students
+            {% if search %}
+                <small class="text-muted">(Search results for "{{ search }}")</small>
+            {% endif %}
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Roll Number</th>
+                        <th>Email</th>
+                        <th>Branch</th>
+                        <th>Year</th>
+                        <th>CGPA</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            <strong>{{ student.name }}</strong>
+                            {% if student.is_blacklisted %}
+                                <span class="badge bg-danger ms-2">Blacklisted</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ student.roll_number }}</td>
+                        <td>{{ student.email }}</td>
+                        <td>{{ student.branch or '-' }}</td>
+                        <td>{{ student.year or '-' }}</td>
+                        <td>{{ student.cgpa or '-' }}</td>
+                        <td>{{ student.phone or '-' }}</td>
+                        <td>
+                            {% if student.is_blacklisted %}
+                                <span class="badge bg-danger">Blacklisted</span>
+                            {% else %}
+                                <span class="badge bg-success">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('blacklist_student', student_id=student.id) }}" 
+                                   class="btn btn-warning btn-sm" 
+                                   onclick="return confirm('{% if student.is_blacklisted %}Unblacklist{% else %}Blacklist{% endif %} this student?')">
+                                    <i class="fas fa-{% if student.is_blacklisted %}unlock{% else %}ban{% endif %}"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if students|length == 0 %}
+            <div class="text-center py-4">
+                <i class="fas fa-user-graduate fa-3x text-muted mb-3"></i>
+                <p class="text-muted">
+                    {% if search %}
+                        No students found matching "{{ search }}".
+                    {% else %}
+                        No students registered yet.
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-primary">{{ students|length }}</h5>
+                <p class="text-muted">Total Students</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-success">{{ students|selectattr('is_blacklisted', 'equalto', False)|list|length }}</h5>
+                <p class="text-muted">Active Students</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-danger">{{ students|selectattr('is_blacklisted', 'equalto', True)|list|length }}</h5>
+                <p class="text-muted">Blacklisted</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-info">{{ students|selectattr('branch', 'equalto', 'Computer Science')|list|length }}</h5>
+                <p class="text-muted">CS Students</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

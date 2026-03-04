@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Applications - {{ drive.job_title }} - Placement Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Applications - {{ drive.job_title }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('company_dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Drive Info Card -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-briefcase me-2"></i>{{ drive.job_title }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Company:</strong> {{ drive.company.company_name }}</p>
+                <p><strong>Location:</strong> {{ drive.location or 'Not specified' }}</p>
+                <p><strong>Package:</strong> {{ drive.salary_package or 'Not specified' }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Deadline:</strong> {{ drive.application_deadline.strftime('%d-%m-%Y') }}</p>
+                <p><strong>Status:</strong> 
+                    <span class="badge bg-{{ 'success' if drive.status == 'Approved' else 'warning' }}">
+                        {{ drive.status }}
+                    </span>
+                </p>
+                <p><strong>Total Applications:</strong> {{ applications|length }}</p>
+            </div>
+        </div>
+        {% if drive.eligibility_criteria %}
+            <div class="mt-3">
+                <strong>Eligibility Criteria:</strong>
+                <p class="mt-2">{{ drive.eligibility_criteria }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Applications Table -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-users me-2"></i>Student Applications
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Roll Number</th>
+                        <th>Branch</th>
+                        <th>Year</th>
+                        <th>CGPA</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Applied Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for application in applications %}
+                    <tr>
+                        <td><strong>{{ application.student.name }}</strong></td>
+                        <td>{{ application.student.roll_number }}</td>
+                        <td>{{ application.student.branch or '-' }}</td>
+                        <td>{{ application.student.year or '-' }}</td>
+                        <td>{{ application.student.cgpa or '-' }}</td>
+                        <td>{{ application.student.email }}</td>
+                        <td>{{ application.student.phone or '-' }}</td>
+                        <td>{{ application.application_date.strftime('%d-%m-%Y') }}</td>
+                        <td>
+                            {% if application.status == 'Applied' %}
+                                <span class="badge bg-info">Applied</span>
+                            {% elif application.status == 'Shortlisted' %}
+                                <span class="badge bg-warning">Shortlisted</span>
+                            {% elif application.status == 'Selected' %}
+                                <span class="badge bg-success">Selected</span>
+                            {% else %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                {% if application.status == 'Applied' %}
+                                    <a href="{{ url_for('update_application', application_id=application.id, status='Shortlisted') }}" 
+                                       class="btn btn-warning btn-sm" onclick="return confirm('Shortlist this student?')">
+                                        <i class="fas fa-list"></i>
+                                    </a>
+                                {% endif %}
+                                {% if application.status in ['Applied', 'Shortlisted'] %}
+                                    <a href="{{ url_for('update_application', application_id=application.id, status='Selected') }}" 
+                                       class="btn btn-success btn-sm" onclick="return confirm('Select this student?')">
+                                        <i class="fas fa-check"></i>
+                                    </a>
+                                    <a href="{{ url_for('update_application', application_id=application.id, status='Rejected') }}" 
+                                       class="btn btn-danger btn-sm" onclick="return confirm('Reject this student?')">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if applications|length == 0 %}
+            <div class="text-center py-4">
+                <i class="fas fa-user-graduate fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No applications received yet for this placement drive.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Application Statistics -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-info">{{ applications|length }}</h5>
+                <p class="text-muted">Total Applications</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-warning">{{ applications|selectattr('status', 'equalto', 'Shortlisted')|list|length }}</h5>
+                <p class="text-muted">Shortlisted</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-success">{{ applications|selectattr('status', 'equalto', 'Selected')|list|length }}</h5>
+                <p class="text-muted">Selected</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="text-danger">{{ applications|selectattr('status', 'equalto', 'Rejected')|list|length }}</h5>
+                <p class="text-muted">Rejected</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
